@@ -12,7 +12,6 @@
 #include "light_switch.h"
 extern bsradio_instance_t *gp_radio;
 
-
 // for testing when we last received a packet
 extern time_t g_last_packet_time;
 
@@ -69,10 +68,30 @@ void display_process(void) {
 	bool light_status = light_switch_get();
 	static bool display_status = true;
 
-
 	memset(buff, 0x20, 8);
 
 	switch (m_key) {
+
+	case 'v': {
+		switch (state) {
+		case 0x02:
+			state++;
+		default:
+			break;
+		}
+	}
+		break;
+	case '^': {
+		switch (state) {
+		case 0x03:
+			state--;
+			break;
+		default:
+			break;
+		}
+	}
+		break;
+
 	case '*': {
 		// Toggle Light
 		light_status = !light_status;
@@ -91,10 +110,10 @@ void display_process(void) {
 	case 'K': {
 		u8g2_SetPowerSave(&m_u8g2, false);
 		if (state == 0x01) {
-			state = 0x10;
+			state = 0x02;
 			extern void enter_pair_mode(void);
 			enter_pair_mode();
-		} else if (state == 0x10) {
+		} else if (state > 0x01 && state < 0x10) {
 			state = 0x01;
 			extern void enter_normal_mode(void);
 			enter_normal_mode();
@@ -129,11 +148,10 @@ void display_process(void) {
 		//--
 		// g_last_packet_time
 
-		snprintf(buff, sizeof(buff), "%6d s" , (int) (time(NULL) - g_last_packet_time));
+		snprintf(buff, sizeof(buff), "%6d s",
+				(int) (time(NULL) - g_last_packet_time));
 		display_print_upper(buff);
 		//--
-
-
 
 		extern uint16_t bh1750_illuminance_lux;
 		extern int16_t lm75b_temperature_centi_celcius;
@@ -153,6 +171,19 @@ void display_process(void) {
 		}
 
 		break;
+
+	case 0x02:
+		display_print_upper("1 pair");
+		display_print_middle("2 display");
+		display_print_lower("3 timer");
+		break;
+
+	case 0x03:
+		display_print_upper("4 all off");
+		display_print_middle("5 holiday");
+		display_print_lower("6 priority");
+		break;
+
 	case 0x10:
 		display_print_upper("  pair");
 		extern uint32_t get_network_id(void);
@@ -161,7 +192,6 @@ void display_process(void) {
 		extern uint8_t get_node_id(void);
 		sprintf(buff, "Node %3d", get_node_id());
 		display_print_lower(buff);
-
 
 		break;
 	default:
